@@ -3781,6 +3781,16 @@
     return Math.max(0.25, camY - offset);
   }
 
+  function clampViewmodelRelY(relY, minWorldY = 0.35) {
+    const camY = (state && typeof state.dbgEyeHeight === 'number') ? state.dbgEyeHeight : EYE_HEIGHT;
+    return Math.max(minWorldY - camY, relY);
+  }
+
+  function getRangedBaseY(baseZ = -0.32) {
+    const raw = -Math.tan(((camera.fov || 60) * Math.PI) / 360) * Math.abs(baseZ) * 1.65;
+    return clampViewmodelRelY(raw, 0.35);
+  }
+
   function ensureSparkTex() {
     if (window.__mgSparkTex) return window.__mgSparkTex;
     const c = document.createElement('canvas');
@@ -5647,7 +5657,7 @@
       }
       const cCamY = (state && typeof state.dbgEyeHeight === 'number') ? state.dbgEyeHeight : EYE_HEIGHT;
       const cBaseZ = -0.32;
-      const cBaseY = -Math.tan(((camera.fov || 60) * Math.PI) / 360) * Math.abs(cBaseZ) * 1.65;
+      const cBaseY = getRangedBaseY(cBaseZ);
       const cStartDist = -cBaseZ + 0.40;
       const cStartY = cCamY + cBaseY;
       const chainOrigin = new THREE.Vector3(fwd.x * cStartDist, cStartY, fwd.z * cStartDist);
@@ -7675,7 +7685,7 @@
         const rightL = { x: Math.cos(state.yaw), z: -Math.sin(state.yaw) };
         liveBeamGroup.visible = true;
         const bBaseZ = -0.32;
-        const bBaseY = -Math.tan(((camera.fov || 60) * Math.PI) / 360) * Math.abs(bBaseZ) * 1.65;
+        const bBaseY = getRangedBaseY(bBaseZ);
         const bPitch = 0;
         // 銃口クリスタル（viewmodelGroup ローカル z = -0.40）のワールド先端位置から発射
         const lbCamY = (state && typeof state.dbgEyeHeight === 'number') ? state.dbgEyeHeight : EYE_HEIGHT;
@@ -8519,7 +8529,7 @@
 
     // 射撃武器の基準位置：銃口が危険ライン(4m)と画面下端の中間付近(画面高~79%)に来るよう配置
     const rangedBaseZ = -0.32;
-    const rangedBaseY = -Math.tan(((camera.fov || 60) * Math.PI) / 360) * Math.abs(rangedBaseZ) * 1.65;
+    const rangedBaseY = getRangedBaseY(rangedBaseZ);
     const rangedBasePitch = 0;
 
     // 攻撃アニメーション（ビューモデル：武器種ごとに一致させる）
@@ -8560,7 +8570,7 @@
         viewmodelGroup.rotation.set(rangedBasePitch, 0, 0);
       } else if (state.swingType === 'nova') {
         // 全方位：画面下端寄りの中央固定でその場回転（横ズレなし）
-        const novaY = -Math.tan(((camera.fov || 60) * Math.PI) / 360) * 0.44 * 0.86 - 0.14;
+        const novaY = clampViewmodelRelY(-Math.tan(((camera.fov || 60) * Math.PI) / 360) * 0.44 * 0.86 - 0.14);
         viewmodelGroup.position.set(0, novaY, -0.48);
         viewmodelGroup.rotation.set(0, t * Math.PI * 2, 0);
       } else {
@@ -8581,7 +8591,7 @@
         const isGravity = aw.type === 'gravity';
         const isMagicFwd = aw.type === 'flame' || aw.type === 'freeze';
         const chakramZ = -0.44;
-        const chakramY = -Math.tan(((camera.fov || 60) * Math.PI) / 360) * Math.abs(chakramZ) * 0.86;
+        const chakramY = clampViewmodelRelY(-Math.tan(((camera.fov || 60) * Math.PI) / 360) * Math.abs(chakramZ) * 0.86);
         const chakramPitch = Math.min(0.32, Math.atan2(-chakramY, 2.2));
         const baseY = isBoomerang ? chakramY : (isRanged ? rangedBaseY : (isGravity ? rangedBaseY - 0.04 : (isMagicFwd ? rangedBaseY - 0.02 : -0.34)));
         const baseZ = isBoomerang ? chakramZ : (isRanged ? rangedBaseZ : ((isGravity || isMagicFwd) ? rangedBaseZ : -0.52));
@@ -8616,7 +8626,7 @@
         viewmodelGroup.rotation.set(rangedBasePitch, 0, 0);
       } else if (aw.type === 'nova') {
         // パルス：画面下端寄りの中央に低く構えて視界を広く保つ
-        const novaY = -Math.tan(((camera.fov || 60) * Math.PI) / 360) * 0.44 * 0.86 - 0.14;
+        const novaY = clampViewmodelRelY(-Math.tan(((camera.fov || 60) * Math.PI) / 360) * 0.44 * 0.86 - 0.14);
         viewmodelGroup.position.set(0, novaY, -0.48);
         viewmodelGroup.rotation.set(0, 0, 0);
       } else if (aw.type === 'beam') {
@@ -8626,7 +8636,7 @@
       } else if (aw.type === 'boomerang') {
         // チャクラム：元の見やすい位置へ戻す
         const chakramZ = -0.44;
-        const chakramY = -Math.tan(((camera.fov || 60) * Math.PI) / 360) * Math.abs(chakramZ) * 0.86;
+        const chakramY = clampViewmodelRelY(-Math.tan(((camera.fov || 60) * Math.PI) / 360) * Math.abs(chakramZ) * 0.86);
         const chakramPitch = Math.min(0.32, Math.atan2(-chakramY, 2.2));
         viewmodelGroup.position.set(0, chakramY, chakramZ);
         viewmodelGroup.rotation.set(chakramPitch, 0, 0);
